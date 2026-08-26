@@ -1,0 +1,3 @@
+com\tmg\App.class
+com\tmg\exceptions\PetValueOutOfBound.class
+com\tmg\tamagotchi\Mascota.class

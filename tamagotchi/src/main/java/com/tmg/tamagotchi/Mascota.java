@@ -64,6 +64,9 @@ public class Mascota {
     }
 
     private String getHumorAsString() {
+        if (humor == 0) {
+            return "Sin humor";
+        }
         String[] states = { "Muy enojado", "Enojado", "Neutral", "Contento", "Chocho" };
         return states[this.humor - 1];
     }
@@ -74,9 +77,11 @@ public class Mascota {
     }
 
     private boolean didSomethingNTimesInARow(String action, int n) {
-        for (int x = n; x < history.size(); x++) {
-            String actionHistory = history.get(x);
-            if (actionHistory != action) {
+        if (history.size() < n) {
+            return false;
+        }
+        for (int i = history.size() - n; i < history.size(); i++) {
+            if (!history.get(i).equals(action)) {
                 return false;
             }
         }
@@ -84,9 +89,8 @@ public class Mascota {
     }
 
     private void setHumor(int humor) {
-        if (humor == 0 || humor < 0) {
+        if (humor < 0) {
             this.humor = 0;
-            dormir();
         } else if (humor > 5) {
             this.humor = 5;
         } else {
@@ -107,76 +111,109 @@ public class Mascota {
 
     private void action(int percentage, int humorToAdd) {
         int energyNow = getEnergy();
-        int energyNext = (int) (energyNow + (energyNow * (percentage / 100)));
+        int energyNext = (int) (energyNow + (energyNow * (percentage / 100.0)));
         int nextHumor = getHumor() + humorToAdd;
+
         setEnergy(energyNext);
-        setHumor(nextHumor);
+
+        if (!dead) {
+            setHumor(nextHumor);
+
+            if (getHumor() == 0) {
+                dormir();
+            }
+        }
     }
 
     public boolean comer() {
         if (dead) {
             return false;
         }
+
         if (sleeping) {
             return false;
         }
 
-        if (didSomethingNTimesInARow("Comer", 2) && !(didSomethingNTimesInARow("Comer", 4))) {
-            setHumor(getHumor() - 1);
-        }
-
-        else if (didSomethingNTimesInARow("Comer", 4)) {
+        if (didSomethingNTimesInARow("ComerOBeber", 4)) {
             morir();
+            addToHistory("ComerOBeber");
+            return true;
         }
 
-        action(10, 1);
-        addToHistory("Comer");
+        int humorToAdd = 1;
+
+        if (didSomethingNTimesInARow("ComerOBeber", 2)) {
+            humorToAdd = -1;
+        }
+
+        action(10, humorToAdd);
+        addToHistory("ComerOBeber");
+
         return true;
     }
 
     public boolean beber() {
         if (dead) {
+            return false;
         }
+
         if (sleeping) {
             return false;
         }
-        action(5, 1);
-        addToHistory("Beber");
+
+        if (didSomethingNTimesInARow("ComerOBeber", 4)) {
+            morir();
+            addToHistory("ComerOBeber");
+            return true;
+        }
+
+        int humorToAdd = 1;
+
+        if (didSomethingNTimesInARow("ComerOBeber", 2)) {
+            humorToAdd = -1;
+        }
+
+        action(5, humorToAdd);
+        addToHistory("ComerOBeber");
+
         return true;
     }
 
     public boolean correr() {
         if (dead) {
             return false;
-
         }
 
         if (sleeping) {
             return false;
         }
 
-        else if (didSomethingNTimesInARow("CorrerOSaltar", 2)) {
+        action(-35, -2);
+        addToHistory("CorrerOSaltar");
+
+        if (didSomethingNTimesInARow("CorrerOSaltar", 3) && !dead) {
             dormir();
         }
 
-        action(-35, -2);
-        addToHistory("CorrerOSaltar");
         return true;
     }
 
     public boolean saltar() {
         if (dead) {
+            return false;
         }
+
         if (sleeping) {
             return false;
         }
 
-        else if (didSomethingNTimesInARow("CorrerOSaltar", 2)) {
+        action(-15, -2);
+        addToHistory("CorrerOSaltar");
+
+        if (didSomethingNTimesInARow("CorrerOSaltar", 3) && !dead) {
             dormir();
         }
 
-        action(-15, -2);
-        addToHistory("CorrerOSaltar");
         return true;
     }
 
@@ -184,12 +221,21 @@ public class Mascota {
         if (dead) {
             return false;
         }
+
+        if (sleeping) {
+            return false;
+        }
+
         setSleeping(true);
+
         int nextEnergy = getEnergy() + 25;
         int nextHumor = getHumor() + 2;
+
         setEnergy(nextEnergy);
         setHumor(nextHumor);
+
         addToHistory("Dormir");
+
         return true;
     }
 
@@ -197,10 +243,22 @@ public class Mascota {
         if (dead) {
             return false;
         }
+
+        if (!sleeping) {
+            return false;
+        }
+
         setSleeping(false);
+
         int nextHumor = getHumor() - 1;
         setHumor(nextHumor);
+
         addToHistory("Despertar");
+
+        if (getHumor() == 0) {
+            dormir();
+        }
+
         return true;
     }
 
